@@ -18,6 +18,8 @@ def main(page: ft.Page):
     audio = fta.Audio()
     page.services.append(audio)
 
+    music_bar = ft.ProgressBar(value=0, width=360, bar_height=3, border_radius=6)
+
     async def pause_song(event):
         pause_button.disabled = True
         resume_button.disabled = False
@@ -40,6 +42,7 @@ def main(page: ft.Page):
     page.add(
         ft.Row([search_box, search_button]), 
         now_playing, 
+        music_bar,
         ft.Row([pause_button, resume_button]),
         results,
     )
@@ -59,6 +62,17 @@ def main(page: ft.Page):
             resume_button.disabled = True
             page.update()
     audio.on_state_change = reset_cover_audio
+    song_length = {"ms": 1}
+
+    def on_duration(event):
+        song_length["ms"] = event.duration.in_milliseconds or 1
+
+    def on_position(event):
+        music_bar.value = min(event.position / song_length["ms"], 1)
+        page.update()
+
+    audio.on_duration_change = on_duration
+    audio.on_position_change = on_position
 
     def search(event):
         query = search_box.value
@@ -80,4 +94,5 @@ def main(page: ft.Page):
             )
         page.update()
     search_button.on_click = search
+    search_box.on_submit = search
 ft.run(main)
