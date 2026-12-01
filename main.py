@@ -12,12 +12,21 @@ def main(page: ft.Page):
     page.window.max_height = 600
     page.window.resizable = False
 
+    page.window.bgcolor = ft.Colors.BLACK_54
+    page.bgcolor = ft.Colors.BLACK_54
+    page.theme_mode = ft.ThemeMode.DARK
     audio = fta.Audio()
     page.services.append(audio)
 
     async def pause_song(event):
+        pause_button.disabled = True
+        resume_button.disabled = False
+        page.update()
         await audio.pause()
     async def resume_song(event):
+        pause_button.disabled = False
+        resume_button.disabled = True
+        page.update()
         await audio.resume()
 
     search_box = ft.TextField(label="Search for a song", expand=True)
@@ -36,10 +45,20 @@ def main(page: ft.Page):
     )
 
     async def play_song(event):
+        pause_button.disabled = False
+        resume_button.disabled = True
         audio.src = event.control.data
         now_playing.value = (f"Now Playing: {event.control.title.value}")
         page.update()
         await audio.play()
+
+    def reset_cover_audio(event):
+        if event.state == fta.AudioState.COMPLETED:
+            now_playing.value = "Nothing playing rn"
+            pause_button.disabled = True
+            resume_button.disabled = True
+            page.update()
+    audio.on_state_change = reset_cover_audio
 
     def search(event):
         query = search_box.value
