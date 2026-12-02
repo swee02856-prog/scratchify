@@ -26,18 +26,30 @@ async def main(page: ft.Page):
         if files:
             song_name.value = files[0].name
             audio.src = files[0].path
+            pause_button.disabled=False
+            choose_song_button.content="Change MP3"
             page.update()
             await audio.play()
 
     async def pause(event):
+        pause_button.disabled = True
+        resume_button.disabled=False
+        page.update()
         await audio.pause()
     async def resume(event):
+        pause_button.disabled=False
+        resume_button.disabled=True
+        page.update()
         await audio.resume()
+
+    pause_button=ft.Button("Pause", on_click=pause, disabled=True)
+    resume_button=ft.Button("Resume", on_click=resume, disabled=True)
+    choose_song_button=ft.Button("Choose MP3", on_click=choose_song)
     
     page.add(
             song_name, 
-            ft.Button("Choose MP3", on_click=choose_song),
-            ft.Button("Pause", on_click=pause),
-            ft.Button("Resume", on_click=resume)
+            choose_song_button,
+            pause_button,
+            resume_button
             )
 ft.run(main)
