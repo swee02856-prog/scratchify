@@ -22,13 +22,25 @@ async def main(page: ft.Page):
     file_picker = ft.FilePicker()
     song_name = ft.Text("No song playing rn")
 
+    page.theme_mode = ft.ThemeMode.DARK
+
+    def toggle_theme(event):
+        if page.theme_mode == ft.ThemeMode.DARK:
+            page.theme_mode = ft.ThemeMode.LIGHT
+            theme_button.content="Dark"
+        else:
+            page.theme_mode = ft.ThemeMode.DARK
+            theme_button.content="Light"
+        page.update()
+
+    theme_button = ft.Button("Light", on_click=toggle_theme)
+
     def close_setting(event):
         page.pop_dialog()
 
     settings_dialog = ft.AlertDialog(
-        title=ft.Text("Settings"),
-        content=ft.Text("Settings go here"),
-        actions=[ft.TextButton("Close", on_click=close_setting)]
+        title=ft.Text("Settings"), 
+        actions=ft.Column([ft.Text("Theme"), theme_button], tight=True)
     )
 
     def open_setting(event):
@@ -40,7 +52,7 @@ async def main(page: ft.Page):
         angle = 0
         while True:
             if spinning == True:
-                angle += 0.005
+                angle += 0.01
                 disc.rotate = angle 
                 page.update()
             await asyncio.sleep(0.03)
