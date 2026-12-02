@@ -22,7 +22,16 @@ async def main(page: ft.Page):
     file_picker = ft.FilePicker()
     song_name = ft.Text("No song playing rn")
 
-    page.theme_mode = ft.ThemeMode.DARK
+    page.theme_mode = ft.ThemeMode.LIGHT
+
+    def song_looping(event):
+        if event.control.value:
+            audio.release_mode = fta.ReleaseMode.LOOP
+        else:
+            audio.release_mode = fta.ReleaseMode.RELEASE
+        page.update()
+
+    loop_toggle = ft.Switch(label="Loop Song", value=False, on_change=song_looping)
 
     def toggle_theme(event):
         if page.theme_mode == ft.ThemeMode.DARK:
@@ -40,7 +49,8 @@ async def main(page: ft.Page):
 
     settings_dialog = ft.AlertDialog(
         title=ft.Text("Settings"), 
-        actions=ft.Column([ft.Text("Theme"), theme_button], tight=True)
+        actions=ft.Column([ft.Text("Theme"), theme_button], tight=True),
+        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle], tight=True)
     )
 
     def open_setting(event):
