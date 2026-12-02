@@ -1,4 +1,5 @@
 import flet as ft
+import asyncio
 import os
 import flet_audio as fta
 
@@ -15,10 +16,23 @@ async def main(page: ft.Page):
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
 
+    disc = ft.Image(src='record.png', width=150, height=150)
+    spinning = False
+
     file_picker = ft.FilePicker()
     song_name = ft.Text("No song playing rn")
 
+    async def disc_rotation():
+        angle = 0
+        while True:
+            if spinning == True:
+                angle += 0.005
+                disc.rotate = angle 
+                page.update()
+            await asyncio.sleep(0.03)
+
     async def choose_song(event):
+        nonlocal spinning
         files = await file_picker.pick_files(
             file_type=ft.FilePickerFileType.CUSTOM,
             allowed_extensions=["mp3"]
@@ -28,15 +42,20 @@ async def main(page: ft.Page):
             audio.src = files[0].path
             pause_button.disabled=False
             choose_song_button.content="Change MP3"
+            spinning = True
             page.update()
             await audio.play()
 
     async def pause(event):
-        pause_button.disabled = True
+        nonlocal spinning
+        spinning = False
+        pause_button.disabled=True
         resume_button.disabled=False
         page.update()
         await audio.pause()
     async def resume(event):
+        nonlocal spinning
+        spinning = True
         pause_button.disabled=False
         resume_button.disabled=True
         page.update()
@@ -47,9 +66,11 @@ async def main(page: ft.Page):
     choose_song_button=ft.Button("Choose MP3", on_click=choose_song)
     
     page.add(
+            disc,
             song_name, 
             choose_song_button,
             pause_button,
             resume_button
             )
-ft.run(main)
+    page.run_task(disc_rotation)
+ft.run(main, assets_dir="assets")
