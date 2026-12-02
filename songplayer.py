@@ -22,6 +22,20 @@ async def main(page: ft.Page):
     file_picker = ft.FilePicker()
     song_name = ft.Text("No song playing rn")
 
+    def close_setting(event):
+        page.pop_dialog()
+
+    settings_dialog = ft.AlertDialog(
+        title=ft.Text("Settings"),
+        content=ft.Text("Settings go here"),
+        actions=[ft.TextButton("Close", on_click=close_setting)]
+    )
+
+    def open_setting(event):
+        page.show_dialog(settings_dialog)
+
+    settings_button = ft.IconButton(icon=ft.Icons.SETTINGS, on_click=open_setting)
+
     async def disc_rotation():
         angle = 0
         while True:
@@ -70,7 +84,8 @@ async def main(page: ft.Page):
             song_name, 
             choose_song_button,
             pause_button,
-            resume_button
+            resume_button,
+            settings_button
             )
     page.run_task(disc_rotation)
 ft.run(main, assets_dir="assets")
