@@ -33,6 +33,8 @@ async def main(page: ft.Page):
     disc = ft.Image(src='record.png', width=150, height=150)
     spinning = False
 
+    playlist = {"files": [], "index": 0}
+
     file_picker = ft.FilePicker()
     song_name = ft.Text("No song playing rn")
 
@@ -55,6 +57,12 @@ async def main(page: ft.Page):
 
     volume_slider = ft.Slider(min=0, max=1, value=1, on_change=change_volume)
 
+    def change_transparency(event):
+        page.window.opacity = event.control.value
+        page.update()
+
+    transparency_slider = ft.Slider(min=0.3, max=1, on_change=change_transparency)
+
     def toggle_theme(event):
         '''when this function is called it will either change the
         current theme from Dark -> Light or Light -> Dark'''
@@ -71,11 +79,11 @@ async def main(page: ft.Page):
     def close_setting(event):
         '''when this function is called it will remove
         the settings dialogue'''
-        page.pop_dialog
+        page.pop_dialog()
 
     settings_dialog = ft.AlertDialog(
         title=ft.Text("Settings"),
-        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle, ft.Text("Volume"), volume_slider], tight=True),
+        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle, ft.Text("Volume"), volume_slider, ft.Text("Transparency"), transparency_slider], tight=True),
         actions=[ft.TextButton("Close", on_click=close_setting)]
     )
 
@@ -97,6 +105,19 @@ async def main(page: ft.Page):
                 page.update()
             await asyncio.sleep(0.03)
 
+    async def play_index(i):
+        nonlocal spinning
+        file = playlist["files"][i]
+        playlist["index"] = i
+        song_name.value = file.name
+        audio.src = file.path
+        save_data()
+        pause_button.disabled = False
+        resume_button.disabled = True
+        spinning = True
+        page.update()
+        await audio.play()
+
     async def choose_song(event):
         '''
         when this function is called the app will
@@ -106,17 +127,25 @@ async def main(page: ft.Page):
         nonlocal spinning
         files = await file_picker.pick_files(
             file_type=ft.FilePickerFileType.CUSTOM,
-            allowed_extensions=["mp3"]
+            allowed_extensions=["mp3"],
+            allow_multiple=True
         )
         if files:
-            song_name.value = files[0].name
-            audio.src = files[0].path
-            save_data()
-            pause_button.disabled=False
-            choose_song_button.content=("Change MP3")
-            spinning = True
-            page.update()
-            await audio.play()
+            playlist["files"] = files
+            choose_song_button.content = "Change MP3"
+            await play_index(0)
+
+    async def next_song(event):
+        next_index = playlist["index"] + 1
+        if next_index < len(playlist["files"]):
+            await play_index(next_index)
+
+    next_button = ft.Button("Next Song", on_click=next_song)
+    
+    async def on_audio_state(event):
+        if event.state == fta.AudioState.COMPLETED and not loop_toggle.value:
+            await next_song(None)
+    audio.on_state_change = on_audio_state
 
     async def pause(event):
         '''when this function is called the current playing audio will be stopped'''
@@ -163,6 +192,7 @@ async def main(page: ft.Page):
         choose_song_button,
         pause_button,
         resume_button,
+        next_button,
         settings_button
     )
     page.run_task(disc_rotation)
