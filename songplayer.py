@@ -14,15 +14,18 @@ async def main(page: ft.Page):
     page.window.max_width=300
     page.window.min_height=500
     page.window.max_height=500
-    page.window.maximized = False
+    page.window.maximized=False
     page.window.always_on_top=True
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
 
     def save_data():
+        '''When this function is called it will save the current
+        song's path/audio.src, and name'''
         json.dump({"song_path": audio.src, "song_name": song_name.value}, open(SAVE_FILE, "w"))
 
     def load_data():
+        '''when this function is called it will call the json file'''
         if os.path.exists(SAVE_FILE):
             return json.load(open(SAVE_FILE))
         return {}
@@ -36,6 +39,8 @@ async def main(page: ft.Page):
     page.theme_mode = ft.ThemeMode.LIGHT
 
     def song_looping(event):
+        '''when this function is called it will infinitely
+        loop the current playing song'''
         if event.control.value:
             audio.release_mode = fta.ReleaseMode.LOOP
         else:
@@ -44,41 +49,60 @@ async def main(page: ft.Page):
 
     loop_toggle = ft.Switch(label="Loop Song", value=False, on_change=song_looping)
 
-    def toggle_theme(event):
-        if page.theme_mode == ft.ThemeMode.DARK:
-            page.theme_mode = ft.ThemeMode.LIGHT
-            theme_button.content="Dark"
-        else:
-            page.theme_mode = ft.ThemeMode.DARK
-            theme_button.content="Light"
+    def change_volume(event):
+        audio.volume = event.control.value
         page.update()
 
-    theme_button = ft.Button("Light", on_click=toggle_theme)
+    volume_slider = ft.Slider(min=0, max=1, value=1, on_change=change_volume)
+
+    def toggle_theme(event):
+        '''when this function is called it will either change the
+        current theme from Dark -> Light or Light -> Dark'''
+        if page.theme_mode == ft.ThemeMode.DARK:
+            page.theme_mode = ft.ThemeMode.LIGHT
+            theme_button.content= "Dark"
+        else:
+            page.theme_mode = ft.ThemeMode.DARK
+            theme_button.content= "Light"
+        page.update()
+
+    theme_button = ft.Button("Dark", on_click=toggle_theme)
 
     def close_setting(event):
-        page.pop_dialog()
+        '''when this function is called it will remove
+        the settings dialogue'''
+        page.pop_dialog
 
     settings_dialog = ft.AlertDialog(
         title=ft.Text("Settings"),
-        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle], tight=True),
+        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle, ft.Text("Volume"), volume_slider], tight=True),
         actions=[ft.TextButton("Close", on_click=close_setting)]
     )
 
     def open_setting(event):
+        '''when this function is called it will open
+        the settings dialogue'''
         page.show_dialog(settings_dialog)
 
     settings_button = ft.IconButton(icon=ft.Icons.SETTINGS, on_click=open_setting)
 
     async def disc_rotation():
+        '''This function defines if disc should rotate or not if spinning, if spinning == True, 
+        the record image moves at a 0.01 angle every tick and stops if spinning == False.'''
         angle = 0
         while True:
             if spinning == True:
                 angle += 0.01
-                disc.rotate = angle 
+                disc.rotate = angle
                 page.update()
             await asyncio.sleep(0.03)
 
     async def choose_song(event):
+        '''
+        when this function is called the app will
+        make the user choose an mp3 file from a 
+        file manager popup, if true it will play
+        the chosen song automatically'''
         nonlocal spinning
         files = await file_picker.pick_files(
             file_type=ft.FilePickerFileType.CUSTOM,
@@ -89,12 +113,13 @@ async def main(page: ft.Page):
             audio.src = files[0].path
             save_data()
             pause_button.disabled=False
-            choose_song_button.content="Change MP3"
+            choose_song_button.content=("Change MP3")
             spinning = True
             page.update()
             await audio.play()
 
     async def pause(event):
+        '''when this function is called the current playing audio will be stopped'''
         nonlocal spinning
         spinning = False
         pause_button.disabled=True
@@ -102,17 +127,20 @@ async def main(page: ft.Page):
         page.update()
         await audio.pause()
     async def resume(event):
+        '''when this function is called the current paused audio will be played'''
         nonlocal spinning
         spinning = True
         pause_button.disabled=False
         resume_button.disabled=True
         page.update()
         await audio.resume()
-
-    async def play_last(event):
+    
+    async def play_last_song(event):
+        '''when this function is called it will call the json file and automatically play
+        the last song selected before the program was closed'''
         nonlocal spinning
         audio.src = saved["song_path"]
-        pause_button.disabled = False
+        pause_button.disabled=False
         resume_button.disabled=True
         spinning=True
         page.update()
@@ -123,23 +151,20 @@ async def main(page: ft.Page):
     if saved.get("song_path") and os.path.exists(saved["song_path"]):
         song_name.value = "Last song: " + saved["song_name"]
 
-    play_last_button = ft.Button(
-        "Play last song",
-        on_click=play_last,
-        visible=bool(saved.get("song_path"))
-    )
-    pause_button=ft.Button("Pause", on_click=pause, disabled=True)
+    play_last_button = ft.Button("Play last song", on_click = play_last_song, visible=bool(saved.get("song_path")))
+
+    pause_button = ft.Button("Pause", on_click=pause, disabled=True)
     resume_button=ft.Button("Resume", on_click=resume, disabled=True)
     choose_song_button=ft.Button("Choose MP3", on_click=choose_song)
-    
+
     page.add(
-            disc,
-            song_name, 
-            play_last_button,
-            choose_song_button,
-            pause_button,
-            resume_button,
-            settings_button
-            )
+        disc, song_name,
+        play_last_button,
+        choose_song_button,
+        pause_button,
+        resume_button,
+        settings_button
+    )
     page.run_task(disc_rotation)
+
 ft.run(main, assets_dir="assets")
