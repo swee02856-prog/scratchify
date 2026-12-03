@@ -61,7 +61,7 @@ async def main(page: ft.Page):
         page.window.opacity = event.control.value
         page.update()
 
-    transparency_slider = ft.Slider(min=0.3, max=1, on_change=change_transparency)
+    transparency_slider = ft.Slider(min=0.3, max=1, value=1, on_change=change_transparency)
 
     def toggle_theme(event):
         '''when this function is called it will either change the
