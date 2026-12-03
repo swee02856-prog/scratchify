@@ -2,6 +2,9 @@ import flet as ft
 import asyncio
 import os
 import flet_audio as fta
+import json
+
+SAVE_FILE = "Save_file.json"
 
 os.environ["FLET_DESKTOP_FLAVOR"] = "full"
 async def main(page: ft.Page):
@@ -9,12 +12,20 @@ async def main(page: ft.Page):
     page.services.append(audio)
     page.window.min_width=300
     page.window.max_width=300
-    page.window.min_height=400
-    page.window.max_height=400
+    page.window.min_height=500
+    page.window.max_height=500
     page.window.maximized = False
     page.window.always_on_top=True
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.vertical_alignment = ft.MainAxisAlignment.CENTER
+
+    def save_data():
+        json.dump({"song_path": audio.src, "song_name": song_name.value}, open(SAVE_FILE, "w"))
+
+    def load_data():
+        if os.path.exists(SAVE_FILE):
+            return json.load(open(SAVE_FILE))
+        return {}
 
     disc = ft.Image(src='record.png', width=150, height=150)
     spinning = False
@@ -48,9 +59,9 @@ async def main(page: ft.Page):
         page.pop_dialog()
 
     settings_dialog = ft.AlertDialog(
-        title=ft.Text("Settings"), 
-        actions=ft.Column([ft.Text("Theme"), theme_button], tight=True),
-        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle], tight=True)
+        title=ft.Text("Settings"),
+        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle], tight=True),
+        actions=[ft.TextButton("Close", on_click=close_setting)]
     )
 
     def open_setting(event):
@@ -76,6 +87,7 @@ async def main(page: ft.Page):
         if files:
             song_name.value = files[0].name
             audio.src = files[0].path
+            save_data()
             pause_button.disabled=False
             choose_song_button.content="Change MP3"
             spinning = True
@@ -97,6 +109,25 @@ async def main(page: ft.Page):
         page.update()
         await audio.resume()
 
+    async def play_last(event):
+        nonlocal spinning
+        audio.src = saved["song_path"]
+        pause_button.disabled = False
+        resume_button.disabled=True
+        spinning=True
+        page.update()
+        play_last_button.disabled=True
+        await audio.play()
+
+    saved = load_data()
+    if saved.get("song_path") and os.path.exists(saved["song_path"]):
+        song_name.value = "Last song: " + saved["song_name"]
+
+    play_last_button = ft.Button(
+        "Play last song",
+        on_click=play_last,
+        visible=bool(saved.get("song_path"))
+    )
     pause_button=ft.Button("Pause", on_click=pause, disabled=True)
     resume_button=ft.Button("Resume", on_click=resume, disabled=True)
     choose_song_button=ft.Button("Choose MP3", on_click=choose_song)
@@ -104,6 +135,7 @@ async def main(page: ft.Page):
     page.add(
             disc,
             song_name, 
+            play_last_button,
             choose_song_button,
             pause_button,
             resume_button,
