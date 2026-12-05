@@ -3,6 +3,8 @@ import asyncio
 import os
 import flet_audio as fta
 import json
+import subprocess
+import sys
 
 SAVE_FILE = "Save_file.json"
 
@@ -12,8 +14,8 @@ async def main(page: ft.Page):
     page.services.append(audio)
     page.window.min_width=300
     page.window.max_width=300
-    page.window.min_height=500
-    page.window.max_height=500
+    page.window.min_height=600
+    page.window.max_height=600
     page.window.maximized=False
     page.window.always_on_top=True
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
@@ -147,6 +149,20 @@ async def main(page: ft.Page):
             await next_song(None)
     audio.on_state_change = on_audio_state
 
+    song_length = {"ms": 1}
+
+    def on_duration(event):
+        song_length["ms"] = event.duration.in_milliseconds or 1
+
+    def on_position(event):
+        duration_bar.value = min(event.position / song_length["ms"], 1)
+        page.update()
+
+    audio.on_duration_change = on_duration
+    audio.on_position_change = on_position
+
+    duration_bar = ft.ProgressBar(value=0)
+
     async def pause(event):
         '''when this function is called the current playing audio will be stopped'''
         nonlocal spinning
@@ -186,13 +202,20 @@ async def main(page: ft.Page):
     resume_button=ft.Button("Resume", on_click=resume, disabled=True)
     choose_song_button=ft.Button("Choose MP3", on_click=choose_song)
 
+    def open_visualizer(event):
+        subprocess.Popen([sys.executable, "visualizer.py"])
+
+    visualizer_button = ft.Button("Visualizer", on_click=open_visualizer)
+
     page.add(
         disc, song_name,
+        duration_bar,
         play_last_button,
         choose_song_button,
         pause_button,
         resume_button,
         next_button,
+        visualizer_button,
         settings_button
     )
     page.run_task(disc_rotation)

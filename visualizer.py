@@ -1,6 +1,18 @@
 import pygame
 import numpy as np
 import sounddevice as sd
+import os
+import subprocess
+import sys
+
+sink = subprocess.run(
+    ["pactl", "get-default-sink"], capture_output=True, text=True
+).stdout.strip()
+
+if not sink:
+    sys.exit("couldnt find audio output")
+
+os.environ["PULSE_SOURCE"] = sink + ".monitor"
 
 levels = np.zeros(50)
 
@@ -8,7 +20,7 @@ def callback(indata, frames, time, status):
     global levels
     levels = np.abs(np.fft.rfft(indata[:, 0]))[:50]
 
-stream = sd.InputStream(callback=callback, samplerate=44100, channels=1, blocksize=2048)
+stream = sd.InputStream(device="pulse", callback=callback, samplerate=44100, channels=1, blocksize=2048)
 stream.start()
 
 pygame.init()
