@@ -6,16 +6,17 @@ import json
 import subprocess
 import sys
 
-SAVE_FILE = "Save_file.json"
+SAVE_FILE = "Save.json"
 
 os.environ["FLET_DESKTOP_FLAVOR"] = "full"
 async def main(page: ft.Page):
     audio = fta.Audio()
     page.services.append(audio)
+    page.title = "scratchify player"
     page.window.min_width=300
     page.window.max_width=300
-    page.window.min_height=600
-    page.window.max_height=600
+    page.window.min_height=570
+    page.window.max_height=570
     page.window.maximized=False
     page.window.always_on_top=True
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
@@ -53,6 +54,13 @@ async def main(page: ft.Page):
 
     loop_toggle = ft.Switch(label="Loop Song", value=False, on_change=song_looping)
 
+    def toggle_mute(event):
+        if event.control.value:
+            audio.volume = 0
+        else:
+            audio.volume = volume_slider.value
+        page.update()
+
     def change_volume(event):
         audio.volume = event.control.value
         page.update()
@@ -78,6 +86,8 @@ async def main(page: ft.Page):
 
     theme_button = ft.Button("Dark", on_click=toggle_theme)
 
+    mute_toggle = ft.Switch(label="mute", value=False, on_change=toggle_mute)
+
     def close_setting(event):
         '''when this function is called it will remove
         the settings dialogue'''
@@ -85,7 +95,7 @@ async def main(page: ft.Page):
 
     settings_dialog = ft.AlertDialog(
         title=ft.Text("Settings"),
-        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle, ft.Text("Volume"), volume_slider, ft.Text("Transparency"), transparency_slider], tight=True),
+        content=ft.Column([ft.Text("Theme"), theme_button, loop_toggle, mute_toggle,ft.Text("Volume"), volume_slider, ft.Text("Transparency"), transparency_slider], tight=True),
         actions=[ft.TextButton("Close", on_click=close_setting)]
     )
 
@@ -156,6 +166,7 @@ async def main(page: ft.Page):
 
     def on_position(event):
         duration_bar.value = min(event.position / song_length["ms"], 1)
+        timetext.value = f"{ms_to_sec(event.position)} / {ms_to_sec(song_length['ms'])}"
         page.update()
 
     audio.on_duration_change = on_duration
@@ -192,6 +203,12 @@ async def main(page: ft.Page):
         play_last_button.disabled=True
         await audio.play()
 
+    def ms_to_sec(ms):
+        total_seconds = int(ms) // 1000
+        return f"{total_seconds // 60}:{total_seconds % 60:02d}"
+
+    timetext = ft.Text("0:00 / 0:00")
+
     saved = load_data()
     if saved.get("song_path") and os.path.exists(saved["song_path"]):
         song_name.value = "Last song: " + saved["song_name"]
@@ -210,6 +227,7 @@ async def main(page: ft.Page):
     page.add(
         disc, song_name,
         duration_bar,
+        timetext,
         play_last_button,
         choose_song_button,
         pause_button,
