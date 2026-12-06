@@ -54,6 +54,16 @@
 
 # Installation
 
+**OPTION A:**
+
+Go to releases and install the Linux Executable files to run the programs.
+
+https://github.com/swee02856-prog/scratchify/releases/tag/v1
+
+Instructions are inside the releases
+
+**OPTION B:**
+
 ```bash
 git clone https://github.com/swee02856-prog/scratchify.git
 cd scratchify
