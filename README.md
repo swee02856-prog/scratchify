@@ -1,10 +1,14 @@
 # Scratchify
 
+<img width="100" height="100" alt="record" src="https://github.com/user-attachments/assets/d529a9b1-eadf-4596-a49b-e8e7f9e7ae69" />
+
 *A small collection of Music apps created with python + FLET*
 
 - Scratchify: search for songs & get 30-50 second previews
 - Scratchify player: A local MP3 player that saves, playlists, and can be a little tweaked
 - Visualizer: A real time audio visualizer that reacts to the current audio playing
+
+<img width="282" height="530" alt="Screenshot_2026-12-05_10-04-45" src="https://github.com/user-attachments/assets/50dad161-3b4a-40de-91b5-26be9fc1bd5f" />
 
  # Features
 
